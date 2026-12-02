@@ -16,16 +16,6 @@ before(async () => {
   process.env.DATABASE_URL = `file:${join(databaseDirectory, 'test.db')}`;
 
   const { db } = await import('@/db');
-  db.$client.exec(`
-    CREATE TABLE posts (
-      id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-      author_name TEXT NOT NULL,
-      author_headline TEXT NOT NULL,
-      content TEXT NOT NULL,
-      created_at INTEGER NOT NULL,
-      updated_at INTEGER NOT NULL
-    )
-  `);
   closeDatabase = () => db.$client.close();
   collectionHandlers = await import('./route');
   itemHandlers = await import('./[id]/route');
@@ -39,6 +29,17 @@ after(() => {
 });
 
 it('creates, reads, paginates, edits, and deletes posts through the persistent routes', async () => {
+  const initialFeed = await collectionHandlers.GET(
+    new Request('http://localhost/api/posts?page=1')
+  );
+  assert.equal(initialFeed.status, 200);
+  assert.deepEqual(await initialFeed.json(), {
+    posts: [],
+    total: 0,
+    page: 1,
+    pageSize: 10,
+  });
+
   const firstResponse = await collectionHandlers.POST(
     new Request('http://localhost/api/posts', {
       method: 'POST',
